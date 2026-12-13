@@ -19,10 +19,7 @@ class PackagingTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
         self.project = json.loads((ROOT / 'release.json').read_text())['project']
-        if (ROOT / 'Cargo.toml').exists():
-            self.version = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / 'Cargo.toml').read_text(), re.M)[1]
-        else:
-            self.version = re.search(r'project\(wifi_gpu VERSION ([\d.]+)', (ROOT / 'CMakeLists.txt').read_text())[1]
+        self.version = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / 'Cargo.toml').read_text(), re.M)[1]
 
     def package(self, platform, data, expected=0, tag=None):
         binary = self.folder / 'binary'
@@ -80,7 +77,20 @@ class PackagingTests(unittest.TestCase):
 
     def test_never_overwrites_existing_archive(self):
         self.package('linux-amd64', self.elf())
+        next((self.folder / 'dist').glob('*.sha256')).unlink()
         self.package('linux-amd64', self.elf(), expected=1)
+
+    def test_existing_checksum_preserved_without_creating_archive(self):
+        dist = self.folder / 'dist'
+        dist.mkdir()
+        for platform, ext, data in [('linux-amd64', 'tar.gz', self.elf()),
+                                    ('windows-amd64', 'zip', self.pe())]:
+            archive = dist / f'{self.project}-v{self.version}-{platform}.{ext}'
+            sidecar = archive.with_name(archive.name + '.sha256')
+            sidecar.write_bytes(b'original')
+            self.package(platform, data, expected=1)
+            self.assertEqual(sidecar.read_bytes(), b'original')
+            self.assertFalse(archive.exists())
 
 
 if __name__ == '__main__':
