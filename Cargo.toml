@@ -1,6 +1,6 @@
 [package]
 name = "putty-log2pcap"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 rust-version = "1.85"
 description = "Validate fz-wifi PuTTY logs and export Radiotap captures as PCAPNG or classic PCAP"

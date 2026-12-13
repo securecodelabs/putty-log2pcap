@@ -22,10 +22,7 @@ def main():
     parser.add_argument('--out',type=Path,default=Path('dist'))
     args=parser.parse_args()
     spec=json.loads((ROOT/'release.json').read_text())
-    if (ROOT/'Cargo.toml').exists():
-        version=re.search(r'^version\s*=\s*"([^"]+)"',(ROOT/'Cargo.toml').read_text(),re.M)[1]
-    else:
-        version=re.search(r'project\(wifi_gpu VERSION ([\d.]+)',(ROOT/'CMakeLists.txt').read_text())[1]
+    version=re.search(r'^version\s*=\s*"([^"]+)"',(ROOT/'Cargo.toml').read_text(),re.M)[1]
     if args.tag!='v'+version or not re.fullmatch(r'v\d+\.\d+\.\d+',args.tag):
         raise SystemExit('Release tag must match the package version')
     def git(*command):
@@ -58,6 +55,9 @@ def main():
     args.out.mkdir(parents=True,exist_ok=True)
     name=f"{spec['project']}-{args.tag}-{args.platform}" + (".zip" if args.platform == "windows-amd64" else ".tar.gz")
     output=args.out/name
+    sidecar = output.with_name(output.name + '.sha256')
+    if sidecar.exists() or sidecar.is_symlink():
+        raise SystemExit('Refusing to overwrite an existing checksum file')
     if args.platform == 'windows-amd64':
         with zipfile.ZipFile(output, 'x', compression=zipfile.ZIP_DEFLATED) as archive:
             for name, (data, mode) in sorted(files.items()):
@@ -70,7 +70,8 @@ def main():
                 member=tarfile.TarInfo(name);member.size=len(data);member.mode=mode;member.mtime=0
                 archive.addfile(member,io.BytesIO(data))
     checksum=hashlib.sha256(output.read_bytes()).hexdigest()
-    output.with_name(output.name+'.sha256').write_text(f'{checksum}  {output.name}\n',encoding='ascii')
+    with sidecar.open('x', encoding='ascii', newline='\n') as stream:
+        stream.write(f'{checksum}  {output.name}\n')
     print(output)
 
 if __name__=='__main__':main()
