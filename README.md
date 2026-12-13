@@ -2,9 +2,9 @@
 
 Standalone Rust CLI and library for extracting **PCAPNG or classic PCAP with Radiotap** from the `PCAP BEGIN/DATA/END` stream emitted by fz-wifi in a PuTTY log. It runs offline and never opens a COM port. It does not convert packets to Hashcat format or validate authentication exchanges.
 
-This source snapshot is prepared locally for public review, without private Git
-history or real recordings. Related repository URLs describe intended public
-locations; this preparation has not published them.
+The [releases page](https://github.com/securecodelabs/putty-log2pcap-public/releases)
+provides Linux and Windows archives with SHA-256 checksums. The test suite uses
+synthetic fixtures.
 
 ## PCAPNG output (0.2)
 
@@ -20,6 +20,10 @@ source PCAP stream. Packet payloads, lengths, order and timestamps are unchanged
 .\target\release\putty-log2pcap.exe putty.log --output capture.pcapng
 .\target\release\putty-log2pcap.exe old.pcap --input-pcap --metadata old.pcap.json --output converted.pcapng
 ```
+
+Use regular files for logs, PCAP input and metadata. The tool rejects symbolic
+links and special files. A PCAP input contains one stream, so leave
+`--capture-index` at its default of 1 when using `--input-pcap`.
 
 `--input-pcap` accepts this system's classic Radiotap profile, up to three capture
 attempts (3 MiB + 24 bytes). `--metadata` is optional and is never inferred from

@@ -163,6 +163,70 @@ fn exact_metadata_limit_preserves_unicode_and_control_characters() {
 }
 
 #[test]
+fn conflicting_options_fail_before_writing_output() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.pcap");
+    let out = dir.path().join("out.pcapng");
+    fs::write(&input, fixture()).unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_putty-log2pcap"))
+        .arg(&input)
+        .args(["--input-pcap", "--capture-index", "2", "--json", "--output"])
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    let error: serde_json::Value = serde_json::from_slice(&result.stderr).unwrap();
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .contains("--capture-index")
+    );
+
+    let log = dir.path().join("input.log");
+    fs::write(&log, include_bytes!("fixtures/terminal.log")).unwrap();
+    let error = ng::export(&log, &out, 1, false, Some(&input)).unwrap_err();
+    assert!(error.message.contains("--metadata"));
+    assert!(!out.exists());
+    assert!(!out.with_extension("pcapng.partial").exists());
+}
+
+#[test]
+fn directories_are_rejected_for_all_inputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    let input = path.join("input.pcap");
+    let out = path.join("out.pcapng");
+    fs::write(&input, fixture()).unwrap();
+    for result in [
+        putty_log2pcap::export_log(path, &out, 1).map(|_| ()),
+        ng::export(path, &out, 1, false, None).map(|_| ()),
+        ng::export(path, &out, 1, true, None).map(|_| ()),
+        ng::export(&input, &out, 1, true, Some(path)).map(|_| ()),
+    ] {
+        assert_eq!(
+            result.unwrap_err().kind,
+            putty_log2pcap::ErrorKind::InvalidLog
+        );
+    }
+    assert!(!out.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn log_symlinks_are_rejected_in_both_formats() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = dir.path().join("input.log");
+    let link = dir.path().join("link.log");
+    let out = dir.path().join("out");
+    fs::write(&log, include_bytes!("fixtures/terminal.log")).unwrap();
+    std::os::unix::fs::symlink(&log, &link).unwrap();
+    assert!(putty_log2pcap::export_log(&link, &out, 1).is_err());
+    assert!(ng::export(&link, &out, 1, false, None).is_err());
+    assert!(!out.exists());
+}
+
+#[test]
 fn explicit_format_and_reserved_destination_paths_are_respected() {
     let dir = tempfile::tempdir().unwrap();
     let log = dir.path().join("source.log");
