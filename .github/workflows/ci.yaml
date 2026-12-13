@@ -38,9 +38,6 @@ jobs:
           python-version: '3.12'
       - name: Pinned Rust toolchain
         run: rustup toolchain install 1.90.0 --profile minimal --component rustfmt --component clippy
-      - name: Linux TLS build dependencies
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev
       - name: Locked dependency license notices
         run: |
           cargo +1.90.0 fetch --locked

@@ -321,6 +321,15 @@ fn vacant(path: &Path) -> Result<()> {
     }
 }
 
+fn open_input(path: &Path) -> Result<File> {
+    // Opening a FIFO can block before we get a chance to check the file handle.
+    const MESSAGE: &str = "Input must be a regular file";
+    require(fs::symlink_metadata(path)?.is_file(), MESSAGE)?;
+    let file = File::open(path)?;
+    require(file.metadata()?.is_file(), MESSAGE)?;
+    Ok(file)
+}
+
 /// Write a PCAP and JSON sidecar without replacing existing paths (including symlinks).
 /// On invalid/incomplete captures, the .partial file remains for diagnosis.
 pub fn export_log(source: &Path, output: &Path, index: u32) -> Result<Metadata> {
@@ -330,11 +339,7 @@ pub fn export_log(source: &Path, output: &Path, index: u32) -> Result<Metadata> 
     for path in [output, &partial, &sidecar] {
         vacant(path)?;
     }
-    let source = File::open(source)?;
-    require(
-        source.metadata()?.is_file(),
-        "Input must be a regular log file",
-    )?;
+    let source = open_input(source)?;
     let parent = output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())

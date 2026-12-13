@@ -1,8 +1,8 @@
 //! System PCAPNG writer. The wire profile stays classic PCAP with Radiotap.
-use crate::{Error, Result, require, u32le, validate_pcap};
+use crate::{Error, Result, open_input, require, u32le, validate_pcap};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::path::Path;
 
@@ -95,11 +95,7 @@ pub fn encode(pcap: &[u8], metadata: Value) -> Result<Vec<u8>> {
 }
 
 fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>> {
-    require(
-        fs::symlink_metadata(path)?.file_type().is_file(),
-        "Input must be a regular file",
-    )?;
-    let file = File::open(path)?;
+    let file = open_input(path)?;
     let mut data = Vec::new();
     file.take(limit as u64 + 1).read_to_end(&mut data)?;
     require(data.len() <= limit, "Input exceeds size limit")?;
@@ -113,6 +109,14 @@ pub fn export(
     input_pcap: bool,
     metadata_path: Option<&Path>,
 ) -> Result<Value> {
+    require(
+        !input_pcap || index == 1,
+        "--input-pcap accepts a single capture, so --capture-index must be 1",
+    )?;
+    require(
+        input_pcap || metadata_path.is_none(),
+        "--metadata requires --input-pcap",
+    )?;
     let partial = crate::suffixed(output, ".partial");
     for path in [output, &partial, &crate::suffixed(output, ".json")] {
         crate::vacant(path)?;
@@ -128,11 +132,7 @@ pub fn export(
         };
         (pcap, metadata)
     } else {
-        let file = File::open(source)?;
-        require(
-            file.metadata()?.is_file(),
-            "Input must be a regular log file",
-        )?;
+        let file = open_input(source)?;
         let (metadata, pcap) =
             crate::extract_log(std::io::BufReader::new(file), index, || Ok(Vec::new()))?;
         (
