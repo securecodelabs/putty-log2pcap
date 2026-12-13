@@ -109,9 +109,7 @@ Tests use synthetic logs produced by fz-wifi's C host tests, plus malformed inpu
 The workflows in `.github/workflows/` run host checks and security audits on
 GitHub-hosted Linux and Windows runners. No private suite checkout or personal runner is required. CI does not validate physical hardware. Actions logs and artifacts may be public.
 
-Release workflows are retained for a future, explicitly authorized release.
-Preparing this source tree does not create a tag, release, remote repository or
-hosted workflow run. See [SECURITY.md](SECURITY.md) and
+For an authorized release, push a new `vX.Y.Z` tag. GitHub Actions runs CI and publishes the release. See [SECURITY.md](SECURITY.md) and
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
