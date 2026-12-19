@@ -2,7 +2,7 @@
 
 Standalone Rust CLI and library for extracting **PCAPNG or classic PCAP with Radiotap** from the `PCAP BEGIN/DATA/END` stream emitted by fz-wifi in a PuTTY log. It runs offline and never opens a COM port. It does not convert packets to Hashcat format or validate authentication exchanges.
 
-The [releases page](https://github.com/securecodelabs/putty-log2pcap-public/releases)
+The [releases page](https://github.com/securecodelabs/putty-log2pcap/releases)
 provides Linux and Windows archives with SHA-256 checksums. The test suite uses
 synthetic fixtures.
 
@@ -34,7 +34,7 @@ input before creating output; an incomplete log remains available as the origina
 source. I/O/publication failures retain `.partial` output where one was created.
 Existing final/partial/sidecar paths are refused. No source is modified.
 
-The [metadata contract](https://github.com/securecodelabs/fz-wifi-public/blob/main/docs/pcapng.md)
+The [metadata contract](https://github.com/securecodelabs/fz-wifi/blob/main/docs/pcapng.md)
 uses a standard comment in a final Interface Statistics Block. Metadata is
 provenance, not proof of a valid handshake or UTC clock. Ordinary packet readers
 can ignore it. Rewriting captures with other tools may discard comments.
@@ -78,10 +78,10 @@ The Rust library exposes `extract_log`, `validate_pcap`, and `export_log`. The e
 
 ## fz-wifi integration
 
-Keep this standalone Cargo project beside `fz-wifi-public` at `../putty-log2pcap-public/`. The `fz-wifi` setup script finds the sibling project automatically:
+Keep this standalone Cargo project beside `fz-wifi` at `../putty-log2pcap/`. The `fz-wifi` setup script finds the sibling project automatically:
 
 ```powershell
-# From the fz-wifi-public directory:
+# From the fz-wifi directory:
 .\scripts\setup-log-exporter.ps1 -RunTests
 .\scripts\wifi.ps1 export-log "C:\path\putty.log" --capture-index 2 --output captures\capture-2.pcap
 ```
@@ -93,10 +93,10 @@ The setup script builds a release executable into fz-wifi's ignored `.tools` dir
 | Source | Next step |
 | --- | --- |
 | PuTTY log containing complete `PCAP BEGIN/DATA/END` records from `capture stream` | Use this exporter to produce PCAP and metadata |
-| `.pcap` saved by [fz-wifi-companion](https://github.com/securecodelabs/fz-wifi-companion-public) using `sd capture` | Copy the PCAP from Flipper SD; no log extraction is needed |
+| `.pcap` saved by [fz-wifi-companion](https://github.com/securecodelabs/fz-wifi-companion) using `sd capture` | Copy the PCAP from Flipper SD; no log extraction is needed |
 | Companion's optional readable SD session log | Keep for diagnostics; managed SD recording stores packet bytes separately |
 
-For conversion to Hashcat 22000, pass the resulting binary PCAP to [wifi-cap2hashcat](https://github.com/securecodelabs/wifi-cap2hashcat-public). Neither log extraction nor packet-format checks prove a complete or cryptographically valid authentication exchange.
+For conversion to Hashcat 22000, pass the resulting binary PCAP to [wifi-cap2hashcat](https://github.com/securecodelabs/wifi-cap2hashcat). Neither log extraction nor packet-format checks prove a complete or cryptographically valid authentication exchange.
 
 ## Tests
 
